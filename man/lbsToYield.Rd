@@ -4,7 +4,7 @@
 \alias{lbsToYield}
 \title{lbsToYield function}
 \usage{
-lbsToYield(lbs, moisture, sqft, barley = FALSE, ...)
+lbsToYield(lbs, moisture, sqft, stdBu = 60, barley = FALSE, ...)
 }
 \arguments{
 \item{moisture}{numeric. grain moisture as a percent, 0 < moisture < 100}

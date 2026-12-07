@@ -4,7 +4,7 @@
 \alias{buToKg}
 \title{buToKg function}
 \usage{
-buToKg(bu, barley = FALSE)
+buToKg(bu, stdBu = 60, barley = FALSE)
 }
 \arguments{
 \item{bu}{numeric. Bushels.}

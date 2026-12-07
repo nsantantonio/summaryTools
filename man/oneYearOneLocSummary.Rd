@@ -4,9 +4,19 @@
 \alias{oneYearOneLocSummary}
 \title{oneYearOneLocSummary function}
 \usage{
-oneYearOneLocSummary(dF, traits, sortHiLo = NULL, sortLoHi = NULL,
-  allowDupEnt = TRUE, unitSep = "|", verbose = FALSE, fixed = NULL,
-  random = NULL, printFit = FALSE, ...)
+oneYearOneLocSummary(
+  dF,
+  traits,
+  sortHiLo = NULL,
+  sortLoHi = NULL,
+  allowDupEnt = TRUE,
+  unitSep = "|",
+  verbose = FALSE,
+  fixed = NULL,
+  random = NULL,
+  printFit = FALSE,
+  ...
+)
 }
 \arguments{
 \item{dF}{data.frame of trial data. Variables "Trial", "Line", "Entry", "Block", "plot_name" must be included. plot_name is must be of the form Test_Year_Location.}

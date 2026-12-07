@@ -4,9 +4,17 @@
 \alias{formatPrintSummary}
 \title{formatPrintSummary function}
 \usage{
-formatPrintSummary(smry, infoCols = "Line", traits = NULL,
-  tex = TRUE, longtable = FALSE, digits = NULL, type = "BLUE",
-  con = NULL, ...)
+formatPrintSummary(
+  smry,
+  infoCols = "Line",
+  traits = NULL,
+  tex = TRUE,
+  longtable = FALSE,
+  digits = NULL,
+  type = "BLUE",
+  con = NULL,
+  ...
+)
 }
 \arguments{
 \item{smry}{summary output from oneYearOneLocSummary, oneYearOverLocSummary, or multiYearSummary}

@@ -4,7 +4,14 @@
 \alias{sortSummary}
 \title{sortSummary function}
 \usage{
-sortSummary(smry, trait, decreasing = TRUE, ...)
+sortSummary(
+  smry,
+  trait = NULL,
+  sortOrder = NULL,
+  decreasing = TRUE,
+  returnOrder = FALSE,
+  ...
+)
 }
 \arguments{
 \item{smry}{summary output from oneYearOneLocSummary, oneYearOverLocSummary, or multiYearSummary}

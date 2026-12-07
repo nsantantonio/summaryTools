@@ -4,9 +4,20 @@
 \alias{mergeFieldBookData}
 \title{mergeFieldData function}
 \usage{
-mergeFieldBookData(fb, dj = NULL, scl = NULL, paperfb = NULL,
-  trialDesigns = NULL, trialPassRange = NULL, sqft = 45,
-  testName = NULL, year = NULL, inclPed = TRUE, ...)
+mergeFieldBookData(
+  fb,
+  dj = NULL,
+  scl = NULL,
+  paperfb = NULL,
+  trialDesigns = NULL,
+  trialPassRange = NULL,
+  sqft = 45,
+  testName = NULL,
+  year = NULL,
+  inclPed = TRUE,
+  shouldImputeMissingScores = FALSE,
+  ...
+)
 }
 \arguments{
 \item{fb}{[value]}

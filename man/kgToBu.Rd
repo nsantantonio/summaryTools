@@ -4,7 +4,7 @@
 \alias{kgToBu}
 \title{kgToBu function}
 \usage{
-kgToBu(kg, barley = FALSE)
+kgToBu(kg, stdBu = 60, barley = FALSE)
 }
 \arguments{
 \item{kg}{numeric. Bushels.}

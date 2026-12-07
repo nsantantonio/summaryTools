@@ -4,7 +4,7 @@
 \alias{kghaToBuac}
 \title{buacToLbkg function}
 \usage{
-kghaToBuac(kgha, barley = FALSE)
+kghaToBuac(kgha, stdBu = 60, barley = FALSE)
 }
 \arguments{
 \item{barley}{logical. Is it barley?}

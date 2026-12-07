@@ -4,8 +4,16 @@
 \alias{makeSquare}
 \title{makeSquare function}
 \usage{
-makeSquare(dF, dvars = NULL, range = "range", pass = "pass",
-  dummy = "dummy", imputeFactors = TRUE, by = NULL)
+makeSquare(
+  dF,
+  dvars = NULL,
+  range = "range",
+  pass = "pass",
+  dummy = "dummy",
+  plotName = "plot_name",
+  imputeFactors = TRUE,
+  by = NULL
+)
 }
 \arguments{
 \item{dF}{data.frame of field trial,}
@@ -17,6 +25,8 @@ makeSquare(dF, dvars = NULL, range = "range", pass = "pass",
 \item{pass}{character. data.frame variable name to indicate column. Default is 'pass'}
 
 \item{dummy}{character. Stand in value for added plots to make square. Default is 'dummy'}
+
+\item{imputeFactors}{logical. Should factors with missing levels be imputed? Important for running models that need all factor levels present in model statement}
 
 \item{by}{character. dF column name by which to apply square, usually physically  separate locations, blocks, etc.}
 }

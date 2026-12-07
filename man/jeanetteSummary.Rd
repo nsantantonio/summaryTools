@@ -4,9 +4,23 @@
 \alias{jeanetteSummary}
 \title{jeanetteSummary function}
 \usage{
-jeanetteSummary(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
-  ignore = NULL, printMeans = TRUE, byLoc = "YLD_BUPA",
-  shorthand = TRUE, sdigits = NULL, ...)
+jeanetteSummary(
+  path,
+  sheet = 1,
+  checks = NULL,
+  nWide = 5,
+  inEnv = FALSE,
+  keep = NULL,
+  ignore = NULL,
+  printMeans = TRUE,
+  reportPercRank = FALSE,
+  sortYield = TRUE,
+  byLoc = "YLD_BUPA",
+  shorthand = TRUE,
+  inclSingleEnv = TRUE,
+  sdigits = NULL,
+  ...
+)
 }
 \arguments{
 \item{path}{file path}
