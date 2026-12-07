@@ -139,12 +139,11 @@ sqftToAcre <- function(sqft){
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-buToKg <- function(bu, barley = FALSE){
+buToKg <- function(bu, stdBu = 60, barley = FALSE){
 	if(barley) {
-		lbs <- bu * 48
-	} else {
-		lbs <- bu * 60 
+		stdBu <- 48
 	}
+	lbs <- bu * stdBu
 	# 0.45359237 kg / lb
 	lbs * 0.45359237
 }
@@ -159,14 +158,13 @@ buToKg <- function(bu, barley = FALSE){
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-kgToBu <- function(kg, barley = FALSE){
+kgToBu <- function(kg, stdBu = 60, barley = FALSE){
 	# 0.45359237 kg / lb = 2.204623 lb / kg
 	lbs <- kg / 0.45359237
 	if(barley) {
-		bu <- lbs / 48
-	} else {
-		bu <- lbs / 60 
+		stdBu <- 48
 	}
+	bu <- lbs / stdBu
 	return(bu)
 }
 
@@ -180,12 +178,11 @@ kgToBu <- function(kg, barley = FALSE){
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-buacToKgha <- function(buac, barley = FALSE){
+buacToKgha <- function(buac, stdBu = 60, barley = FALSE){
 	if(barley) {
-		lbsac <- buac * 48
-	} else {
-		lbsac <- buac * 60 
+		stdBu <- 48
 	}
+	lbsac <- buac * stdBu 
 	# 0.45359237 lbs per kilo
 	kgac <- lbsac * 0.45359237
 	# 2.47105 acres per hectare
@@ -202,16 +199,15 @@ buacToKgha <- function(buac, barley = FALSE){
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-kghaToBuac <- function(kgha, barley = FALSE){
+kghaToBuac <- function(kgha, stdBu = 60, barley = FALSE){
 	# 0.45359237 lbs per kilo
 	# 2.47105 acres per hectare
 	lbsha <- kgha / 0.45359237
 	lbsac <- lbsha / 2.47105
 	if(barley) {
-		buac <- lbsac / 48
-	} else {
-		buac <- lbsac / 60 
+		stdBu <- 48
 	}
+	buac <- lbsac / stdBu 
 	return(buac)
 }
 
@@ -251,11 +247,9 @@ correctWeight <- function(weight, moisture, stdMoisture = 13.5, barley = FALSE, 
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-lbsToYield <- function(lbs, moisture, sqft, barley = FALSE, ...){ # verified works
+lbsToYield <- function(lbs, moisture, sqft, stdBu = 60, barley = FALSE, ...){ # verified works
 	 if (barley) {
  		stdBu <- 48
- 	} else {
- 		stdBu <- 60
  	}
 	lbs <- correctWeight(lbs, moisture, barley = barley,...) 
 	bu <- lbs / stdBu
@@ -277,7 +271,7 @@ lbsToYield <- function(lbs, moisture, sqft, barley = FALSE, ...){ # verified wor
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-gramsToYield <- function(g, moisture, sqft = NULL, sqm = NULL, metric = FALSE, barley = FALSE, ...){
+gramsToYield <- function(g, moisture, sqft = NULL, sqm = NULL, metric = FALSE, stdBu = 60, barley = FALSE, ...){
 	if(is.null(sqft) & is.null(sqm)){
 		stop("sqft or sqm of plot area must be provided!")
 	}
@@ -297,10 +291,8 @@ gramsToYield <- function(g, moisture, sqft = NULL, sqm = NULL, metric = FALSE, b
 		# 453.592 g / lb
 		if (barley) {
 	 		stdBu <- 48
-	 	} else {
-	 		stdBu <- 60
 	 	}
-		lbs <- g / 453.59237
+	 	lbs <- g / 453.59237
 		bu <- lbs / stdBu
 		yld <- bu / sqft * 43560
 	}
