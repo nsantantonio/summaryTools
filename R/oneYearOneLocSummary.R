@@ -19,7 +19,7 @@
 oneYearOneLocSummary <- function(dF, traits, sortHiLo = NULL, sortLoHi = NULL, allowDupEnt = TRUE, unitSep = "|", verbose = FALSE, fixed = NULL, random = NULL, printFit = FALSE, ...){
 	# dF = sil[vars]; traits = qtraits; addInfo = dfInfo(addEntry, by = "Line"); sortHiLo = sortby; sortLoHi = NULL; unitSep = "|"; allowDupEnt = TRUE
 	# dF = sil[vars]; traits = qtraits
-	if(!all(c("Trial", "Line", "Entry", "Block", "plot_name") %in% names(dF))) stop("input data.frame must have columns 'Trial', 'Line', 'Entry', 'Block' and 'plot_name'") # need to update this! got distrcted and didnt finish
+	if(!all(c("Trial", "Line",  "Block", "plot_name") %in% names(dF))) stop("input data.frame must have columns 'Trial', 'Line', 'Block' and 'plot_name'") # need to update this! got distrcted and didnt finish
 	traits <- gsub("\\s*\\(.*|\\s*\n|\\|.*", "", traits)
 	# trtCols <- grep(paste(traits, collapse = "|"), names(dF))
 	trtCols <- sapply(traits, function(x) grep(paste0("^", x), names(dF)))
@@ -49,11 +49,28 @@ oneYearOneLocSummary <- function(dF, traits, sortHiLo = NULL, sortLoHi = NULL, a
 		dfj <- dF[dF$Trial == j,]
 
 		lineVar <- names(dfj)[grep("^line", names(dfj), ignore.case = TRUE)] 
-		entVar <- names(dfj)[grep("^ent", names(dfj), ignore.case = TRUE)]
-		if(lineVar != "Line") names(df)[names(df) == lineVar] <- "Line"
-		if(entVar != "Entry") names(df)[names(df) == entVar] <- "Entry"
-		lineEnt <- unique(dfj[c("Line", "Entry")])
-		lineEnt <- lineEnt[order(lineEnt[["Entry"]]),]
+		if(lineVar != "Line") names(dfj)[names(dfj) == lineVar] <- "Line"
+
+
+		if(any(grepl("^ent", names(dfj)))) {
+			entVar <- names(dfj)[grep("^ent", names(dfj), ignore.case = TRUE)]
+			lineEnt <- unique(dfj[c(lineVar, entVar)])
+			lineEnt <- lineEnt[order(lineEnt[[entVar]]),]
+
+			if(any(duplicated(lineEnt[[lineVar]])) & !allowDupEnt){
+				message(paste0("Duplicate entries found in ", unique(dfj$Trial), "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
+				dupEnt <- lineEnt[[lineVar]][duplicated(lineEnt[[lineVar]])]
+				isDup <- lineEnt[[lineVar]] %in% dupEnt
+				lineEnt[[lineVar]][isDup] <- paste0(lineEnt[[lineVar]][isDup], "_Entry", lineEnt[[entVar]][isDup])
+			}
+			dfj$Line <- factor(dfj$Line, levels = unique(lineEnt$Line))
+		} else {
+			dfj$Line <- factor(dfj$Line, levels = unique(dfj$Line))
+		}
+		# entVar <- names(dfj)[grep("^ent", names(dfj), ignore.case = TRUE)]
+		# if(entVar != "Entry") names(df)[names(df) == entVar] <- "Entry"
+		# lineEnt <- unique(dfj[c("Line", "Entry")])
+		# lineEnt <- lineEnt[order(lineEnt[["Entry"]]),]
 
 		naLine <- is.na(dF$Line)
 
@@ -73,16 +90,16 @@ oneYearOneLocSummary <- function(dF, traits, sortHiLo = NULL, sortLoHi = NULL, a
 				print(nadF)
 			}
 
-			if(any(duplicated(lineEnt[["Line"]])) & !allowDupEnt){
-				message(paste0("Duplicate entries found in ", j, "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
-				dupEnt <- lineEnt[["Line"]][duplicated(lineEnt[["Line"]])]
-				isDup <- lineEnt[["Line"]] %in% dupEnt
-				lineEnt[["Line"]][isDup] <- paste0(lineEnt[["Line"]][isDup], "_Entry", lineEnt[["Entry"]][isDup])
-			}
+			# if(any(duplicated(lineEnt[["Line"]])) & !allowDupEnt){
+			# 	message(paste0("Duplicate entries found in ", j, "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
+			# 	dupEnt <- lineEnt[["Line"]][duplicated(lineEnt[["Line"]])]
+			# 	isDup <- lineEnt[["Line"]] %in% dupEnt
+			# 	lineEnt[["Line"]][isDup] <- paste0(lineEnt[["Line"]][isDup], "_Entry", lineEnt[["Entry"]][isDup])
+			# }
 
-			dfj$Line <- factor(dfj$Line, levels = unique(lineEnt$Line))
+			# dfj$Line <- factor(dfj$Line, levels = unique(lineEnt$Line))
 			dfj$Trial <- factor(dfj$Trial, levels = unique(dfj$Trial))
-			dfj$Bloc <- factor(dfj$Bloc, levels = unique(dfj$Bloc))
+			dfj$Block <- factor(dfj$Block, levels = unique(dfj$Block))
 
 			BLUP <- list()
 			BLUE <- list()
@@ -114,16 +131,16 @@ oneYearOneLocSummary <- function(dF, traits, sortHiLo = NULL, sortLoHi = NULL, a
 				}
 				if(sum(table(dfij$Line) > 1) > 1){
 
-					if(length(unique(dfij$Trial)) == 1 & length(unique(dfij$Bloc)) == 1){
+					if(length(unique(dfij$Trial)) == 1 & length(unique(dfij$Block)) == 1){
 						fixFormi <- paste0("~ Line", fixed)
 						mixFormi <- paste0("~ (1|Line)", random)
 					} else if(length(unique(dfij$Trial)) == 1){
-						fixFormi <- paste0("~ Bloc + Line", fixed)
-						# mixFormi <- "~ (1|Bloc) + (1|Line)"
-						mixFormi <- paste0("~ Bloc + (1|Line)", random) # Bloc is fixed here since there usually isnt more than 2 or 3 blocks per, fixed)
+						fixFormi <- paste0("~ Block + Line", fixed)
+						# mixFormi <- "~ (1|Block) + (1|Line)"
+						mixFormi <- paste0("~ Block + (1|Line)", random) # Block is fixed here since there usually isnt more than 2 or 3 blocks per, fixed)
 					} else {
-						fixFormi <- paste0("~ Trial + Trial:Bloc + Line", fixed)
-						mixFormi <- paste0("~ Trial + (1|Trial:Bloc) + (1|Line)", random)
+						fixFormi <- paste0("~ Trial + Trial:Block + Line", fixed)
+						mixFormi <- paste0("~ Trial + (1|Trial:Block) + (1|Line)", random)
 					}
 
 					form <- formula(paste0("`", i, "`", fixFormi))
