@@ -8,27 +8,27 @@
 #' @param pass character. data.frame variable name to indicate column. Default is 'pass'
 #' @param dummy character. Stand in value for added plots to make square. Default is 'dummy' 
 #' @param by character. dF column name by which to apply square, usually physically  separate locations, blocks, etc. 
+#' @param imputeFactors logical. Should factors with missing levels be imputed? Important for running models that need all factor levels present in model statement
 #' @return data.frame with added dummy plots to make square. 
 #' @details [fill in details here]
 #' @examples # none
 #' @export
 
-makeSquare <- function(dF, dvars = NULL, range = "range", pass = "pass", dummy = "dummy", imputeFactors = TRUE, by = NULL){
-#	dF = yldPreObs; range = "range"; pass = "pass"; by = "blockName"; dvars = c("Line"); dummy = "dummy"
-	# dF <- dF[dF[[by]] == "jinkinsCenterV", ];
-	if(class(dF$Line) != "factor") {stop("dF column 'Line' must be a factor!")}
+makeSquare <- function(dF, dvars = NULL, range = "range", pass = "pass", dummy = "dummy", plotName = "plot_name", imputeFactors = TRUE, by = NULL){
+#	dF = win; range = "range"; pass = "pass"; by = "blockName"; dvars = c("Line"); dummy = "dummy"; plotName = "plot_name"
+	# dF <- dF[dF[[by]] == "R4C_1", ];
+	if(class(dF$Line) != "factor") {stop("dF column 'Line' must be a factor!")} # not sure why this is required...
 	if(any(!c(range, pass) %in% names(dF))) stop("columns 'range' and 'pass' must be in dF!")
 	if(is.factor(dF[[range]])) {
 		rangeLevs <- levels(dF[[range]])
-		dF[[range]] <- as.numeric(dF[[range]])
+		dF[[range]] <- as.numeric(as.character(dF[[range]]))
 		rangeFactor <- TRUE
-
 	} else {
 		rangeFactor <- FALSE
 	}
 	if(is.factor(dF[[pass]])) {
 		passLevs <- levels(dF[[pass]])
-		dF[[pass]] <- as.numeric(dF[[pass]])
+		dF[[pass]] <- as.numeric(as.character(dF[[pass]]))
 		passFactor <- TRUE
 	} else {
 		passFactor <- FALSE
@@ -42,8 +42,9 @@ makeSquare <- function(dF, dvars = NULL, range = "range", pass = "pass", dummy =
 		}
 		dF <- do.call(rbind, dfL)
 	} else {
-		nr <- max(dF[[range]])
-		nc <- max(dF[[pass]])
+		if(any(duplicated(dF[[plotName]][!is.na(dF[[plotName]])]))) stop("Duplicated plots! Please fix input dF to have unique plot names!")
+		nr <- max(dF[[range]], na.rm = TRUE)
+		nc <- max(dF[[pass]], na.rm = TRUE)
 		P <- matrix(0, nr, nc)
 		P[cbind(dF[[range]], dF[[pass]])] <- 1
 		pad <- which(!t(P))
