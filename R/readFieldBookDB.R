@@ -31,6 +31,7 @@ readFieldBookDB <- function(path, ontology = NULL, printTraitTable = FALSE, expo
 		
 		fbL <- list()
 		for(i in fbdb){
+			message(paste0("Reading file ", i, " ... "))
 			fbi <- read.csv(paste0(path, i), skipNul = TRUE)
 			fbi$file <- i
 			names(fbi)[names(fbi) == "plotName"] <- "plot_name"
@@ -51,6 +52,7 @@ readFieldBookDB <- function(path, ontology = NULL, printTraitTable = FALSE, expo
 			}
 			# names(fbi)
 			fbL[[i]] <- fbi[keepVars]
+			message("Done\n")
 		}
 		# table(sapply(fbL, length))
 		# unique(lapply(fbL, names))
