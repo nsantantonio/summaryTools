@@ -12,14 +12,25 @@
 #' @examples # none
 #' @export
 cleanHarvM <- function(hmi, blockName, lbs = TRUE, forgotCycleThreshold = 0.2, lowMoistThreshold = 9, qnt = 0.99, keepCols = NULL, keepSeq = FALSE, rmPlotPattern = NULL){
-	# blockName = "TestBlock"; lbs = TRUE; forgotCycleThreshold = 0.2; qnt = 0.99; keepCols = NULL; rmPlotPattern = "_b$|_w$"
+	# hmi <- hmBlki; blockName = "TestBlock"; lbs = TRUE; forgotCycleThreshold = 0.2; qnt = 0.99; keepCols = NULL; rmPlotPattern = "_b$|_w$"; lowMoistThreshold = 9; keepSeq = FALSE
+	names(hmi) <- gsub("\\.*$", "", names(hmi))
+	hmi <- hmi[!names(hmi) %in% c("NoteTaking.Sequence", "NoteTaking Sequence")] # this messes up the havrest sequence
 	hmi <- hmi[order(hmi[[grep("Sequence", names(hmi))]]),]
 	# head(hmi) 
 	if("Line" %in% names(hmi)) { # this needs to happen later to correctly deal with bad cycles when they have a fill plot.. 
 		hmi <- hmi[!hmi[[grep("Line", names(hmi))]] %in% "fill",]
+		hmi[[grep("plotNo", names(hmi))]] <- as.integer(hmi[[grep("plotNo", names(hmi))]])
 	}
+
 	cols <- sapply(c("^plot.*id|^id.*1", "^moisture", "^weight", "^test", "note", "sequence$", "^range$", "^row$"), function(x) grep(x, names(hmi), ignore.case = TRUE))
-	
+	if(is.list(cols)){
+		if(length(cols[[1]]) > 1){
+			message("both 'ID 1' and 'Plot ID' columns are in the harvest master file. Defaulting to use Plot ID...")
+			cols[[1]] <- grep("^plot.*id", names(hmi), ignore.case = TRUE)
+			cols <- unlist(cols)
+		}
+	}
+
 	hm <- data.frame(blockName = blockName, hmi[cols])
 	# hm <- hmi[cols]
 	names(hm) <- c("blockName", "plot_name", "Moisture", "netWeight", "TestWeight", "NotesHM", "Sequence", "RangeHM", "RowHM")
