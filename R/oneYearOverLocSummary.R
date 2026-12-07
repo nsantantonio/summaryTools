@@ -19,8 +19,9 @@
 #' @examples # none
 #' @export
 oneYearOverLocSummary <- function(dF, traits, locs = NULL, sortHiLo = NULL, sortLoHi = NULL, allowDupEnt = TRUE, unitSep = "|", fixed = NULL, random = NULL, printFit = FALSE, addNoTrial = TRUE, ...){
-# dF = testData[[k]]; traits = qtraits; addInfo = dfInfo(addEntry, by = "Line"); sortby = by; allowDupEnt = TRUE; locs = NULL; unitSep = "|"
-	if(!all(c("Trial", "Line", "Entry", "Block", "plot_name") %in% names(dF))) stop("input data.frame must have columns 'Trial', 'Line', 'Entry', 'Block' and 'plot_name'") # need to update this! got distrcted and didnt finish
+# dF = printData[[k]]; traits = qtraits; addInfo = dfInfo(addEntry, by = "Line"); sortHiLo = "GrainYield"; allowDupEnt = TRUE; locs = NULL; unitSep = "|"; fixed = NULL; random = NULL; printFit = FALSE; addNoTrial = TRUE
+	# dF = stately; traits = names(stately)[grep("\\|", names(stately))]; sortHiLo = "GrainYield"; allowDupEnt = TRUE; locs = NULL; unitSep = "|"
+	if(!all(c("Trial", "Line", "Block", "plot_name") %in% names(dF))) stop("input data.frame must have columns 'Trial', 'Line',  'Block' and 'plot_name'") # need to update this! got distrcted and didnt finish
 	if(any(table(dF$Line) > 1)){
 		
 		traits <- gsub("\\s*\\(.*|\\s*\n|\\|.*", "", traits)
@@ -52,12 +53,32 @@ oneYearOverLocSummary <- function(dF, traits, locs = NULL, sortHiLo = NULL, sort
 			dF <- dF[grep(paste(locs, collapse = "|"), dF$Trial), ]
 		}
 
+
 		lineVar <- names(dF)[grep("^line", names(dF), ignore.case = TRUE)] 
-		entVar <- names(dF)[grep("^ent", names(dF), ignore.case = TRUE)]
 		if(lineVar != "Line") names(df)[names(df) == lineVar] <- "Line"
-		if(entVar != "Entry") names(df)[names(df) == entVar] <- "Entry"
-		lineEnt <- unique(dF[c("Line", "Entry")])
-		lineEnt <- lineEnt[order(lineEnt[["Entry"]]),]
+		
+		if(any(grepl("^ent", names(dF)))) {
+			entVar <- names(dF)[grep("^ent", names(dF), ignore.case = TRUE)]
+			lineEnt <- unique(dF[c(lineVar, entVar)])
+			lineEnt <- lineEnt[order(lineEnt[[entVar]]),]
+
+			if(any(duplicated(lineEnt[[lineVar]])) & !allowDupEnt){
+				message(paste0("Duplicate entries found in ", unique(dF$Trial), "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
+				dupEnt <- lineEnt[[lineVar]][duplicated(lineEnt[[lineVar]])]
+				isDup <- lineEnt[[lineVar]] %in% dupEnt
+				lineEnt[[lineVar]][isDup] <- paste0(lineEnt[[lineVar]][isDup], "_Entry", lineEnt[[entVar]][isDup])
+			}
+			dF$Line <- factor(dF$Line, levels = unique(lineEnt$Line))
+		} else {
+			dF$Line <- factor(dF$Line, levels = unique(dF$Line))
+		}
+
+		# entVar <- names(dF)[grep("^ent", names(dF), ignore.case = TRUE)]
+		# if(length(entVar)) {
+		# 	if(entVar != "Entry") names(df)[names(df) == entVar] <- "Entry"
+		# }
+		# lineEnt <- unique(dF[c("Line", "Entry")])
+		# lineEnt <- lineEnt[order(lineEnt[["Entry"]]),]
 		
 		if(any(!is.na(dF[charTrtCols]))){
 			lineEntNotes <- compileNotes(dF, charTrtCols)
@@ -66,15 +87,15 @@ oneYearOverLocSummary <- function(dF, traits, locs = NULL, sortHiLo = NULL, sort
 			addNotes <- FALSE
 		}
 
-		if(any(duplicated(lineEnt[["Line"]])) & !allowDupEnt){
-			message(paste0("Duplicate entries found in ", unique(dF$Trial), "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
-			dupEnt <- lineEnt[["Line"]][duplicated(lineEnt[["Line"]])]
-			isDup <- lineEnt[["Line"]] %in% dupEnt
-			lineEnt[["Line"]][isDup] <- paste0(lineEnt[["Line"]][isDup], "_Entry", lineEnt[["Entry"]][isDup])
-		}
-		dF$Line <- factor(dF$Line, levels = unique(lineEnt$Line))
+		# if(any(duplicated(lineEnt[["Line"]])) & !allowDupEnt){
+		# 	message(paste0("Duplicate entries found in ", unique(dF$Trial), "! Each duplicate entry will be treated as a separate line. Use allowDupEnt = TRUE to ignore\n"))
+		# 	dupEnt <- lineEnt[["Line"]][duplicated(lineEnt[["Line"]])]
+		# 	isDup <- lineEnt[["Line"]] %in% dupEnt
+		# 	lineEnt[["Line"]][isDup] <- paste0(lineEnt[["Line"]][isDup], "_Entry", lineEnt[["Entry"]][isDup])
+		# }
+		# dF$Line <- factor(dF$Line, levels = unique(lineEnt$Line))
 		dF$Trial <- factor(dF$Trial, levels = unique(dF$Trial))
-		dF$Bloc <- factor(dF$Bloc, levels = unique(dF$Bloc))
+		dF$Block <- factor(dF$Block, levels = unique(dF$Block))
 		BLUP <- list()
 		BLUE <- list()
 		unrepTrait <- list()
@@ -104,18 +125,18 @@ oneYearOverLocSummary <- function(dF, traits, locs = NULL, sortHiLo = NULL, sort
 				}
 				if(any(table(dfi$Line) > 1)){
 
-					if(length(unique(dfi$Trial)) == 1 & length(unique(dfi$Bloc)) == 1){
+					if(length(unique(dfi$Trial)) == 1 & length(unique(dfi$Block)) == 1){
 						fixFormi <- paste0("~ Line", fixed)
 						mixFormi <- paste0("~ (1|Line)", random)
 					} else if(length(unique(dfi$Trial)) == 1){
-						fixFormi <- paste0("~ Bloc + Line", fixed)
-						mixFormi <- paste0("~ (1|Bloc) + (1|Line)", random)
-					} else if(length(unique(dfi$Bloc)) == 1){
+						fixFormi <- paste0("~ Block + Line", fixed)
+						mixFormi <- paste0("~ (1|Block) + (1|Line)", random)
+					} else if(length(unique(dfi$Block)) == 1){
 						fixFormi <- paste0("~ Trial + Line", fixed)
 						mixFormi <- paste0("~ Trial + (1|Line)", random)
 					} else {
-						fixFormi <- paste0("~ Trial + Trial:Bloc + Line", fixed)
-						mixFormi <- paste0("~ Trial + (1|Trial:Bloc) + (1|Line)", random)
+						fixFormi <- paste0("~ Trial + Trial:Block + Line", fixed)
+						mixFormi <- paste0("~ Trial + (1|Trial:Block) + (1|Line)", random)
 					}
 
 					form <- formula(paste0("`", i, "`", fixFormi))
@@ -130,11 +151,16 @@ oneYearOverLocSummary <- function(dF, traits, locs = NULL, sortHiLo = NULL, sort
 				} else {
 					unr <- dfi[[i]]
 					names(unr) <- dfi[["Line"]]
-					if(length(BLUE) == 0) {
-						unr <- unr[levels(dfi[["Line"]])]
-					} else {
-						if(!all(names(unr) == names(BLUE[[1]][[1]]))) unr <- unr[names(BLUE[[1]][[1]])]
-					}
+		
+					LineLev <- levels(dfi[["Line"]])
+					unr[LineLev[!LineLev %in% names(unr)]] <- NA
+					unr <- unr[LineLev]	
+					# 			if(length(BLUE) == 0) {
+					# 	unr <- unr[levels(dfi[["Line"]])]
+					# } else {
+					# 	# this needs fixed here. if the first trait doesnt have all the entries with data 
+					# 	if(!all(names(unr) == names(BLUE[[1]][[1]]))) unr <- unr[names(BLUE[[1]][[1]])]
+					# }
 					BLUE[[traitNameUnit]] <- list(BLUE = unr, mean = mean(unr), CV = NA, LSD = NA)
 					BLUP[[traitNameUnit]] <- list(BLUP = unr, mean = mean(unr), h2 = NA, sigma = NA)
 					message(paste0(i, " is unreplicated (only scored in one environment and/or rep). Returning raw phenotypes"))
