@@ -12,9 +12,9 @@
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialDesigns = NULL, trialPassRange = NULL, sqft = 45, testName = NULL, year = NULL, inclPed = TRUE, ...){
-	# fb = fbL[[i]]; dj = scldj[["dj"]][[i]]; scl = scldj[["scl"]][[i]]; paperfb = pfbL[[i]]; trialDesigns = trials[grep(paste0("^", i), names(trials))]; trialPassRange = allFields; sqft = 45; testName = i; year = yr; barley = isBarley; inclPed = TRUE
-	# fb = fbL[[i]]; dj = scldj[["dj"]][[i]]; scl = scldj[["scl"]][[i]]; paperfb = NULL; trialDesigns = trials[grep(paste0("^", i), names(trials))]; trialPassRange = allFields; sqft = 45; testName = i; year = year; barley = isBarley; inclPed = TRUE
+mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialDesigns = NULL, trialPassRange = NULL, sqft = 45, testName = NULL, year = NULL, inclPed = TRUE, shouldImputeMissingScores = FALSE, ...){
+	# fb = fbL[[i]]; dj = scldj[["dj"]][[i]]; scl = scldj[["scl"]][[i]]; paperfb = pfbL[[i]]; trialDesigns = trials[grep(paste0("^", i), names(trials))]; trialPassRange = allFields; sqft = 45; testName = i; year = yr; barley = isBarley; inclPed = TRUE; shouldImputeMissingScores = FALSE,
+	# fb = fbL[[i]]; dj = scldj[["dj"]][[i]]; scl = scldj[["scl"]][[i]]; paperfb = NULL; trialDesigns = trials[grep(paste0("^", i), names(trials))]; trialPassRange = allFields; sqft = 45; testName = i; year = year; barley = isBarley; inclPed = TRUE; shouldImputeMissingScores = FALSE
 	if (is.null(testName)) {
 		if (!is.null(fb)) testName <- gsub("_.*", "", fb[[1]][["plot_name"]][[1]]) else if (!is.null(scl)) testName <- gsub("_.*", "", scl[[1]][["plot_name"]][[1]]) else testName <- "NoNameTest" 
 		message(paste0("No testName provided. Using first record to obtain testName:\n", testName))
@@ -34,7 +34,7 @@ mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialD
 			names(fb)[malNamed] <- paste0(testName, "_", year, "_", recodeLoc(names(fb)[[malNamed]], ...))
 		}
 		fb <- lapply(fb, formatFieldBook)
-		fb <- lapply(fb, cleanScores)
+		if(shouldImputeMissingScores) fb <- lapply(fb, cleanScores)
 		trialNames <- names(fb)
 	}
 	if (!is.null(paperfb)){
@@ -129,8 +129,11 @@ mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialD
 	} else {
 		if (is.null(fb)) message(paste0("This trial contains no fieldbook, scale or dickey john data: ", testName))
 	}
-
-	if (!is.null(trialDesigns)){
+	
+	dfNames <- c("plot_name", "trialName", "test", "Year", "Location", "Line", "Entry", "Block", "Plot")
+	if (length(trialDesigns) == 0){
+		tdExists <- FALSE
+	} else if (!is.null(trialDesigns)){
 		if (class(trialDesigns) == "trialDesign") {
 			trialDesigns <- list(trialDesigns)
 			names(trialDesigns) <- unique(trialDesigns[[1]]@trialName)
@@ -147,7 +150,6 @@ mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialD
 			td <- lapply(trialDesigns, trialDesignToDataFrame, inclPed = inclPed)
 			td <- do.call(rbind, td)
 		} else {
-			dfNames <- c("plot_name", "trialName", "test", "Year", "Location", "Line", "Entry", "Block", "Plot")
 			if (inclPed) c(dfNames, "Pedigree")
 			if (length(unique(sapply(trialDesigns, names))) > 1) stop("All trial designs must have the same columns")
 			td <- do.call(rbind, trialDesigns)
@@ -234,9 +236,41 @@ mergeFieldBookData <- function(fb, dj = NULL, scl = NULL, paperfb = NULL, trialD
 				if(nrow(trialPassRangei) > 0){
 					alldatai <- merge(alldatai, trialPassRange[c("blockName", "plot_name", "pass", "range")], by = c("plot_name"), all.x = TRUE)
 				} else {
-					alldatai$blockName <- NA 
-					alldatai$pass <- NA 
-					alldatai$range <- NA 
+					if(any(!is.na(alldatai$blockName))) {
+						noBlkName <- is.na(alldatai$blockName)
+						numNoBlkName <- sum(noBlkName)
+						if(numNoBlkName > 0) {
+							blkNames <- unique(alldatai$blockName)
+							nBlk <- length(blkNames)
+							if(nBlk > 1){
+								mostCommonBlkName <- names(sort(table(alldatai$blockName)))[nBlk]
+								blkmsg <- paste0("most common blockName: ", mostCommonBlkName)
+							} else {
+								mostCommonBlkName <- blkNames[1]
+								blkmsg <- paste0("with the only blockName: ", mostCommonBlkName)
+							}
+							message(paste0(numNoBlkName, " records are missing a blockName. Imputing with ", blkmsg , " in trial. If this is unwanted, make sure all records have a blockName in a given trial."))
+							alldatai[is.na(alldatai$blockName), "blockName"] <- mostCommonBlkName
+						}
+					} else {
+						alldatai$blockName <- NA 
+					}
+					if(!is.null(alldatai$RangeHM)){
+						if(!any(is.na(alldatai$RangeHM))) {
+							alldatai$range <- alldatai$RangeHM
+						} else {
+							alldatai$range <- NA 
+						}
+					}
+					if(!is.null(alldatai$RowHM)){
+						if(!any(is.na(alldatai$RowHM))) {
+							alldatai$pass <- alldatai$RowHM
+						} else {
+							alldatai$pass <- NA 
+						}
+					}
+					if(is.null(alldatai$range)) alldatai$range <- NA 
+					if(is.null(alldatai$pass)) alldatai$pass <- NA 
 				}
 			}
 			# alldatai <- alldatai[order(alldatai$plot_name), ]
