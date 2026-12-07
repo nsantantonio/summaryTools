@@ -14,12 +14,15 @@
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-longxtable <- function(tab, aln = NULL, pad = 0, digits = 2, caption = NULL, label = NULL, size = "footnotesize", footNotes = NULL, include.rownames = TRUE, formatColNames = TRUE, statsLine = TRUE, specialChars = c("#", "_"), fitPageWidth = TRUE, ...){
+longxtable <- function(tab, aln = NULL, pad = 0, digits = 2, caption = NULL, label = NULL, size = "footnotesize", footNotes = NULL, include.rownames = TRUE, formatColNames = TRUE, statsLine = TRUE, specialChars = c("#", "_"), fitPageWidth = TRUE, con = stdout(), ...){
 	# if numeric, shoudl round to something
 	# tab <- prmat; pad = 0; digits = 2; aln = NULL; include.rownames = FALSE; formatColNames = TRUE; statsLine = TRUE; footNotes = tabNotes; caption = "this is a caption"; label = "lab"; size = "footnotesize"; specialChars = "#"; fitPageWidth = TRUE; 
 	size <- paste0("\\", size)
-
+	# print(list(...))
+	# browser()
 	if(length(digits) == 1) {
+		# print(head(tab))
+		# print(ncol(tab))
 		digits <- rep(digits, ncol(tab))
 	} else if (length(digits) != ncol(tab)){
 		stop("length of digits must equal 1 or ncol(tab)")
@@ -102,7 +105,7 @@ longxtable <- function(tab, aln = NULL, pad = 0, digits = 2, caption = NULL, lab
 				"\\endhead%")
 
 	if(statsLine){
-		meanLSDCV <- grep("^mean$|^L\\.*S\\.*D$|C\\.*V", tab[,1], ignore.case = TRUE)
+		meanLSDCV <- grep("^mean$|^L\\.*S\\.*D\\.*$|^C\\.*V\\.*$|^\\%C\\.*V\\.*$", tab[,1], ignore.case = TRUE)
 		if(length(meanLSDCV)){
 			lastDataLine <- min(meanLSDCV) + nrowColHead -1
 			header <- c(header, "\\midrule%", xtabLines[{lastDataLine + 1}:length(xtabLines)], 
@@ -130,7 +133,7 @@ longxtable <- function(tab, aln = NULL, pad = 0, digits = 2, caption = NULL, lab
 
 	allXtabLines <- c(header, "\\hline", body, trailer)
 	# writeLines(allXtabLines)
-	writeLines(allXtabLines, ...)
+	writeLines(allXtabLines, con = con, ...)
 	# if l then  lpad then , if c hen cpad, if r then rpad
 }
 
