@@ -17,12 +17,20 @@
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL, ignore = NULL, printMeans = TRUE, byLoc = "YLD_BUPA", shorthand = TRUE, sdigits =  NULL, ...) {
+jeanetteSummary <- function(path, sheet = 1, checks = NULL, nWide = 5, inEnv = FALSE, keep = NULL, ignore = NULL, printMeans = TRUE, reportPercRank = FALSE, sortYield = TRUE, byLoc = "YLD_BUPA", shorthand = TRUE, inclSingleEnv = TRUE, sdigits =  NULL, ...) {
 	# require(summaryTools); path <- "/home/nsant/Dropbox/releases2024/analysis/2023_UESRWN_Prelim_Data (03Aug23).xlsx"; shorthand = TRUE; nWide = 5; byLoc = "YLD_BUPA"
 	# require(summaryTools); path <- "/home/nsant/Dropbox/releases2024/analysis/MDXNsummary2021.xlsx"; shorthand = TRUE; nWide = 5; byLoc = "YLD_BUPA"; keep = NULL; ignore = c("LDG", "PM", "wst");
 	# require(summaryTools); path = "/home/nsant/Dropbox/releases2024/analysis/20gawn-Data Running Means.xlsx"; shorthand = TRUE; nWide = 5; byLoc = "YLD_BUPA"; keep = NULL; ignore = c("LDG", "PM", "wst"); sdigits = c(0,1,1,1)
 	# require(summaryTools); path = "/home/nsant/Dropbox/releases2024/analysis/UESRWWN2021_Preliminary.xlsx"; shorthand = TRUE; nWide = 5; byLoc = "YLD_BUPA"; keep = NULL; ignore = c("LDG", "PM", "wst"); sdigits = c(0,1,1,1)
-	
+	# require(summaryTools); path = "/home/nsant/Dropbox/releases2025/analysis/2023-24 UESRWWN Report (2Sep24)_rmTNM.xlsx";sheet = "UES24 All_LOCS"; shorthand = TRUE; nWide = 4; checks = c("Hilliard", "PioneerBrand25R46", "Branson", "18VTK10-23", "VA20FHB-18"); digits = c(0,1,0,0,1,1,1,1,1,1); con = "UEN24.tex"; longtable = TRUE ; inEnv = TRUE; caption="Performance of \\lin across 13 locations in the 2024 Uniform Eastern Soft Winter Wheat Nursery."; ignore = NULL; sdigits = c(0,1,1,1)
+	# require(summaryTools); path = "/home/nsant/Dropbox/releases2025/analysis/2022-23_UESRWWN_Final_Report (21Mar24).xlsx";sheet = "UES All_LOCS"; shorthand = TRUE; nWide = 4; checks = c("Hilliard", "PioneerBrand25R46", "Branson", "18VTK10-23", "VA20FHB-18"); digits = c(0,1,0,0,1,1,1,1,1,1); con = "UEN24.tex"; longtable = TRUE ; inEnv = TRUE; caption="Performance of \\lin across 13 locations in the 2024 Uniform Eastern Soft Winter Wheat Nursery."; ignore = NULL; inclSingleEnv = FALSE; reportPercRank = FALSE; keep = NULL;
+	# require(summaryTools); path = ""/home/nsant/Dropbox/releases2026/analysis/MDX_Summary24_allLocs_NS.xlsx"";sheet = "MDX_allLocs_clean"; digits = 0; sdigits = NULL; con = "temp.tex"; longtable = TRUE; caption="temp"; ignore = NULL; inclSingleEnv = FALSE; reportPercRank = FALSE; keep = NULL; shorthand = TRUE
+			
+
+
+	# ll <- list(...)
+	# print(ll)
+
 	require(readxl)
 	require(lsmeans)
 	lookup <- function(x, lookupList){
@@ -52,7 +60,7 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	# keep = c("YLD", "TW", "HD", "HT", )
 	# this will fail if you change to data.frame, as it will add a .[0-9] integer to repeated traits (i.e. merged col headers in excel)
 	# functions correctly if it is a data tbl from the readxl package, at least for now. If this breaks, thats probably why
-	smry <- read_excel(path, na = c("", ".", "-", "NA"))
+	smry <- read_excel(path, na = c("", ".", "-", "NA", "na", "ns"), sheet = sheet)
 	for(i in 2:length(smry)) { 
 		if(grepl("^\\.{3}[0-9]*", names(smry)[i])){
 			# print(i)
@@ -71,7 +79,7 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	# names(smry) <- gsub("(.*)_", "\\1|", names(smry))
 	# names(smry) <- gsub("([A-Z]*)09", "\\1|0-9", names(smry))
 
-	renameCols <- NULL
+	renameCols <- list()
 	renameCols[["Line"]] <- c("DESIG")
 	renameCols[["Test"]] <- c("EXPT")
 	renameCols[["Year"]] <- c("YEAR")
@@ -81,7 +89,7 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	renameCols[["Pedigree"]] <- c("PED") 
 	renameCols[["GrainYield|bu/ac"]] <- c("GrainYield", "YLD_BUPA", "Yield", "YIELD") 
 	renameCols[["TestWeight|lb/bu"]] <- c("TestWeight", "TW_LBBU", "TWT", "TW") 
-	renameCols[["HeadingDate|Julian"]] <- c("HeadingDate", "HD_JULIAN", "HD") 
+	renameCols[["HeadingDate|Julian"]] <- c("HeadingDate", "HD_JULIAN", "HD", "HD_JUL") 
 	renameCols[["Height|in"]] <- c("Height", "HT_IN", "Height", "Ht", "HT") 
 	renameCols[["Lodging|0-9"]] <- c("Lodging", "LOD09", "LDG") 
 	renameCols[["PowderyMildew|0-9"]] <- c("PowderyMildew", "PMD09", "PM") 
@@ -91,6 +99,8 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	renameCols[["Other|chr"]] <- c("Other", "OTHER") 
 	renameCols[["LeafRust|0-9"]] <- c("LeafRust", "LFRUST09", "LR", "LR09") 
 	renameCols[["StripeRust|0-9"]] <- c("StripeRust", "STRIPE09", "YR", "YR09") 
+	renameCols[["BacteriaLeafStreak|0-9"]] <- c("Bacteria Leaf Streak", "BacteriaLeafStreak", "BLS", "BLS09") 
+
 	renameCols[["ST_LF|0-9"]] <- c("ST_LF", "ST_LFB09") # septoria on leaf? why no sept head?
 	renameCols[["StemRust|0-9"]] <- c("StemRust", "STEMRUST09") 
 	if(shorthand){
@@ -129,12 +139,29 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	# WHat about awns? septoria, others?
 
 	names(smry) <- lookup(names(smry), renameCols)
+	if(class(smry$Entry) == "character") smry$Entry <- as.integer(smry$Entry)
+
+	# if(all(!grepl("^mean$", smry$Line, ignore.case = TRUE))) stop("summary must contain mean cv and lsd in line names, even if none of these stats are present")
+	
+	mclL <- list()
+	for(i in c("mean", "CV", "LSD")){
+		if(all(!grepl(paste0("^", i), smry$Line, ignore.case = TRUE))) {
+			edf <- smry[0,]
+			edf[1, "Line"] <- i
+			mclL[[i]] <- edf
+		}	
+	}
+
+	if(length(mclL)) {
+		mcl <- do.call(rbind, mclL)
+		smry <- rbind(smry, mcl)
+	}
 
 	uniqCols <- unique(names(smry))
 	namesSum <- names(smry)
 	multiEnvTrait <- unique(names(smry)[duplicated(names(smry))])
 	
-	singleEnvTrait <- uniqCols[!uniqCols %in% c("Year", "Test", "Line", "Trial", "Entry", "Pedigree", "pedigree", "DESIG", "EXPT", "YEAR", "ENTRY", "PED", ignore, multiEnvTrait)]
+	singleEnvTrait <- uniqCols[!uniqCols %in% c("Year", "Test", "Line", "Trial", "Entry", "Pedigree", "pedigree", "DESIG", "EXPT", "YEAR", "ENTRY", "PED", "ID", ignore, multiEnvTrait)]
 
 	whichMean <- grep("^mean$", smry$Line, ignore.case = TRUE)
 	whichCV <- grep("^CV", smry$Line, ignore.case = TRUE)
@@ -168,7 +195,6 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	for(i in multiEnvTrait){
 		# i = multiEnvTrait[[1]]
 		# dfli <- smry[c("Entry", "Line", grep(paste0("^", gsub("\\|.*", "", i)), names(smry)))]
-		
 		dfli <- smry[names(smry) %in% c("Entry", "Line", i)]
 		locs <- unlist(dfli[1,3:length(dfli)])
 		names(dfli) <- c("Entry", "Line", locs)
@@ -182,14 +208,16 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 		menvL[[i]] <- makeLong(dfli[1:{lineEnd-1}, ], 3, i)
 	}
 
-	singleEnvDf <- as.data.frame(smry[c(lineStart:lineEnd, meanLSDCV), singleEnvTrait])
-	if(!is.null(sdigits)) {
-		if(length(singleEnvDf) != length(singleEnvDf)){
-			stop(paste0("Length of sdigits must equal number of single environment traits!\n", "sdigits = ", length(singleEnvDf), ", ntraits = ", length(singleEnvDf)))
-		}
-		for(i in 1:length(singleEnvDf)){
-			if(canBeNumeric(singleEnvDf[[i]])) singleEnvDf[[i]] <- as.numeric(singleEnvDf[[i]])
-			singleEnvDf[[i]] <- round(singleEnvDf[[i]], sdigits[i])
+	if(inclSingleEnv){
+		singleEnvDf <- as.data.frame(smry[c(lineStart:lineEnd, meanLSDCV), c("Line", singleEnvTrait)])
+		if(!is.null(sdigits)) {
+			if(length(sdigits) != {length(singleEnvDf)-1}){ # this doesnt make sense. Maybe its supposed to be sdigits?
+				stop(paste0("Length of sdigits must equal number of single environment traits!\n", "sdigits = ", length(sdigits), ", ntraits = ", length(singleEnvDf)))
+			}
+			for(i in 2:length(singleEnvDf)){
+				if(canBeNumeric(singleEnvDf[[i]])) singleEnvDf[[i]] <- as.numeric(singleEnvDf[[i]])
+				singleEnvDf[[i]] <- round(singleEnvDf[[i]], sdigits[i])
+			}
 		}
 	}
 
@@ -198,24 +226,60 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 	menvLong$plot_name <- paste0(menvLong$Trial, "_", menvLong$Entry)
 	menvLong$Block <- 1L
 
-	menvsum <- oneYearOverLocSummary(menvLong, multiEnvTrait)
-	metMeans <- addTraitPercRank(sortSummary(menvsum$BLUE, trait = "GrainYield"), "GrainYield", ties.method = "first")
+	lineEnt <- unique(menvLong[c("Line", "Entry")])
+	menvsum <- oneYearOverLocSummary(menvLong, multiEnvTrait, addInfo = dfInfo(lineEnt, by = "Line"))
+	
+	if(sortYield) {
+		rowOrder <- sortSummary(menvsum$BLUE[!names(menvsum$BLUE) %in% "Entry"], trait = "GrainYield", returnOrder = TRUE)
+		if(reportPercRank) {
+			metMeans <- addTraitPercRank(sortSummary(menvsum$BLUE[!names(menvsum$BLUE) %in% "Entry"], sortOrder = rowOrder), "GrainYield", ties.method = "first")
+		} else {
+			metMeans <- sortSummary(menvsum$BLUE[!names(menvsum$BLUE) %in% "Entry"], sortOrder = rowOrder)
+		}
+	} else {
+		metMeans <- menvsum$BLUE
+	}
 	metMeans <- addPlusMinus(metMeans, traits = multiEnvTrait)
 	# formatPrintSummary(usnMeans, infoCols = c("Line", "YieldPercMean", "YieldRank"), include.rownames = FALSE)
 	infoVars <- names(metMeans)[grep("^Line$|PercMean$|Rank$", names(metMeans))]
 	# if(length(singleEnvTrait)) infoVars <- c(infoVars, singleEnvTrait)
 	# metMeans
 
-	if(length(singleEnvTrait)) metMeans <- cbind(metMeans, singleEnvDf)
+	if(inclSingleEnv){
+		if(length(singleEnvTrait) > 1) {
+			singleEnvDf <- sortSummary(singleEnvDf, sortOrder = rowOrder)
+			if(all(singleEnvDf$Line == metMeans$Line)){
+				metMeans <- cbind(metMeans, singleEnvDf)
+			} else {
+				warning("order of single env triats does not match that of multi env triats. They will not be added. ")
+			}
+		}
+	}
 	# formatPrintSummary(metMeans, infoCols = infoVars, include.rownames = FALSE, digits = c(0,1,0,0,1), con = "test.tex", longtable = TRUE, caption="Performance ")
 	if(printMeans) formatPrintSummary(metMeans, infoCols = infoVars, include.rownames = FALSE, ...)
+	# if(printMeans) {
+	# 	# print(ll)
+	# 	# Jesus! if ellipses would just be passed to teh fourth level this wqould all work as it is supposed to.
+	# 	# I have tried to get jeanetteSummary() to pass a con argument to formatPrintSummary, whichy should then pass it to longxtable() and then to writeLines(). Works if you only have three deep. ponce you hit 4 it stops passing ellipses. mother fucker!
+			
+	# 	ltargs <- as.list(args(longxtable))
+	# 	xtargs <- as.list(args(xtable2))
+	# 	fpsargs <- as.list(args(formatPrintSummary))
+	# 	allArgs <-  unique(c(names(ltargs[-c(1,length(ltargs))]), names(xtargs[-c(1,length(xtargs))]), names(fpsargs[-c(1,length(fpsargs))])))
+	# 	# browser()
+	# 	# print(allArgs)
+	# 	otherArgs <- ll[names(ll) %in% allArgs]
+	# 	# print(ll)
+	# 	print(otherArgs)
+	# 	do.call(formatPrintSummary, c(list(smry = metMeans, infoCols = infoVars, include.rownames = FALSE), otherArgs))
+	# }
 
 	rL <- metMeans
 	######
 	if(inEnv){
-
 		inEnvTrt <- lookup(byLoc, renameCols)
 		# locL[["GrainYield|bu/ac"]][["OverLocations"]] <- menvsum$BLUE[[grep("GrainYield\\|bu\\/ac\\s\\(", names(menvsum$BLUE))]]
+		
 		locL[[inEnvTrt]][["OverLocations"]] <- menvsum$BLUE[[grep(gsub("\\|.*", "\\\\|", inEnvTrt), names(menvsum$BLUE))]]
 
 		names(menvL)
@@ -233,10 +297,14 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 		}
 		yldSum <- data.frame(yldLoc["Line"], do.call(cbind, yldLstat))
 
-		checks <- c(checks, "mean", "LSD", "CV")
+		if(!is.null(checks)){
+			checks <- c(checks, "mean", "LSD", "CV")
+			yldCheckSum <- yldSum[yldSum$Line %in% checks, ]
+		} else {
+			yldCheckSum <- yldSum
+		}
 
-		yldCheckSum <- yldSum[yldSum$Line %in% checks, ]
-		dim(yldCheckSum)
+		# dim(yldCheckSum)
 
 		breaks <- seq(1, ncol(yldCheckSum), by = 3*nWide)
 		if(breaks[length(breaks)] < ncol(yldCheckSum)){
@@ -246,7 +314,7 @@ jeanetteSummary <- function(path, checks, nWide = 5, inEnv = FALSE, keep = NULL,
 			for(i in 2:length(breaks)) {
 				l <- list(...)
 				if("con" %in% names(l)) {
-					xtable2(yldCheckSum[c(1, {breaks[i-1]+1}:{breaks[i]})], include.rownames = FALSE, con = paste0(gsub("\\.tex", "", l[["con"]]), "ByLoc", i-1, ".tex"))
+					xtable2(yldCheckSum[c(1, {breaks[i-1]+1}:{breaks[i]})], include.rownames = FALSE, con = paste0(gsub("\\.tex", "", l[["con"]]), "ByLoc", i-1, ".tex"), label = paste0(l[["label"]], "byloc"))
 				} else {
 					xtable2(yldCheckSum[c(1, {breaks[i-1]+1}:{breaks[i]})], include.rownames = FALSE)
 				}
