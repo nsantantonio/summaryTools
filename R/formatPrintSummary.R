@@ -18,7 +18,9 @@ formatPrintSummary <- function(smry, infoCols = "Line", traits = NULL, tex = TRU
 	# smry = smry[!names(smry) %in% c("Entry")]; infoCols = c("Line"); tex = TRUE; digits = NULL
 	# infoCols = c("Line"); tex = FALSE; digits = 2; type = "BLUE"
 	# if(tex) require(xtable)
-
+			
+	# ll <- list(...)
+	# print(ll)
 	# need to fix to allow rounding of traits without sig columns!!!
 	if(!is.data.frame(smry) & is.list(smry)){
 		if (all(names(smry) %in% c("BLUE", "BLUP"))) {
@@ -63,11 +65,23 @@ formatPrintSummary <- function(smry, infoCols = "Line", traits = NULL, tex = TRU
 	# xtable2(prmat, con = "temp.tex")
 	if(tex) {
 		if(longtable){
-			longxtable(prmat, ...)
-			# longxtable(prmat, con = con, ...)
+			# Jesus! if ellipses would just be passed to teh fourth level this wqould all work as it is supposed to.
+			# I have tried to get jeanetteSummary() to pass a con argument to formatPrintSummary, whichy should then pass it to longxtable() and then to writeLines(). Works if you only have three deep. ponce you hit 4 it stops passing ellipses. mother fucker!
+			# browser()
+			# ltargs <- as.list(args(longxtable))
+			# otherArgs <- ll[names(ll) %in% names(ltargs[-c(1,length(ltargs))])]
+			# print(ll)
+			# print(otherArgs)
+			# do.call(longxtable, c(list(tab = prmat), otherArgs))
+			# longxtable(c(list(tab = prmat), otherArgs))
+			# longxtable(prmat, ...)
+			longxtable(prmat, con = con, ...)
 		} else {
-			xtable2(prmat, ...)
-			# xtable2(prmat, con = con, ...)
+			# xtargs <- as.list(args(xtable2))
+			# otherArgs <- ll[names(ll) %in% names(xtargs[-c(1,length(xtargs))])]
+			# do.call(xtable2, c(list(tab = prmat), otherArgs))
+			# xtable2(prmat, ...)
+			xtable2(prmat, con = con, ...)
 		}
 	} else if(grepl("\\.csv$", con)) {
 		write.csv(prmat, file = con, row.names = FALSE, ...)
