@@ -17,18 +17,24 @@
 #' @details [fill in details here]
 #' @examples # none
 #' @export
-xtable2 <- function(tab, aln = NULL, pad = 0,  digits = 2, caption = NULL, label = NULL, size = "footnotesize", footNotes = NULL, include.rownames = TRUE, formatColNames = TRUE, statsLine = TRUE, specialChars = c("#", "_"), naReplace = "", ...){
+xtable2 <- function(tab, aln = NULL, pad = 0,  digits = 1, caption = NULL, label = NULL, size = "footnotesize", footNotes = NULL, include.rownames = TRUE, formatColNames = TRUE, statsLine = TRUE, specialChars = c("#", "_"), naReplace = "", con = stdout(), ...){
 	# if numeric, shoudl round to something
-	# tab <- usnCheckSum[c(1, 2:16)]; pad = 0; digits = 2; aln = NULL; include.rownames = FALSE; formatColNames = TRUE; statsLine = TRUE; size = "footnotesize"; specialChars = c("#"); caption = NULL; label = NULL; size = "footnotesize"; footNotes = NULL; naReplace = ""
-	size <- paste0("\\", size)
+	# some issue when include.rownames = TRUE, will drop a column. Need to check why.
+	# tab <- usnCheckSum[c(1, 2:16)]; pad = 0; digits = 2; aln = NULL; include.rownames = TRUE; formatColNames = TRUE; statsLine = TRUE; size = "footnotesize"; specialChars = c("#"); caption = NULL; label = NULL; size = "footnotesize"; footNotes = NULL; naReplace = ""
 
+	# numericCols <- which(sapply(tab, class) %in% c("numeric", "integer"))
+	# nNumCols <- sum(numericCols)
+	nNumCols <- sum(sapply(tab, is.numeric))
+
+	size <- paste0("\\", size)
 	if(length(digits) == 1) {
-		digits <- rep(digits, ncol(tab))
-	} else if (length(digits) != ncol(tab)){
-		stop("length of digits must equal 1 or ncol(tab)")
+		digits <- rep(digits, nNumCols)
+	} else if (length(digits) != nNumCols){
+		stop("length of digits must equal 1 or the number of numeric columns in 'tab'")
 	}
 	if(include.rownames){
-		tab <- cbind(rownames(tab), tab)	
+		tab <- data.frame(rownames(tab), tab)	
+		names(tab)[1] <- ""
 	}
 	if(formatColNames){
 		colHead <- formatXtabColNames(colnames(tab))
@@ -42,7 +48,6 @@ xtable2 <- function(tab, aln = NULL, pad = 0,  digits = 2, caption = NULL, label
 		colHead[hasPerc] <- paste0(colHead[hasPerc], sapply(needSpace, function(x) paste0(rep(" ", x), collaspe = "")))
 	}
 	nrowColHead <- nrow(colHead) 
-	classx <- apply(tab, 2, class)
 	whichNum <- which(sapply(tab, is.numeric))
 	if(is.null(aln)){
 		colTypes <- rep("l", ncol(tab))
@@ -57,8 +62,10 @@ xtable2 <- function(tab, aln = NULL, pad = 0,  digits = 2, caption = NULL, label
 	padTab <- matrix(NA, nrow(tab) + nrowColHead, ncol(tab))
 	padType <- strsplit(colTypes, "")[[1]]
 	for(j in 1:ncol(tab)){
-
-		if(is.numeric(tab[, j])) tab[, j] <- round(tab[, j], digits = digits[j])
+		# if(is.numeric(tab[, j])) tab[, j] <- round(tab[, j], digits = digits[j])
+		if(j %in% whichNum) {
+			tab[, j] <- sprintf(paste0("%.", digits[which(whichNum == j)], "f"), tab[, j])
+		}
 		# if(is.null(padType[j]) | is.na(padType[j])) {print(j); browser()}
 		tabj <- as.character(tab[, j])
 		for(i in specialChars) {
@@ -112,6 +119,6 @@ xtable2 <- function(tab, aln = NULL, pad = 0,  digits = 2, caption = NULL, label
 
 	allXtabLines <- c(header, columnHeader, "\\hline", body, trailer)
 	# writeLines(allXtabLines)
-	writeLines(allXtabLines, ...)
+	writeLines(allXtabLines, con = con, ...)
 	# if l then  lpad then , if c hen cpad, if r then rpad
 }
